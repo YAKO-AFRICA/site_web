@@ -89,22 +89,22 @@ class CustomerController extends Controller
                     $existingCustomer = TblCustomer::where('idmembre', $customerId->idmembre)->first();
                     $existingMembreContrat = ($existingMembre != null) ? MembreContrat::where(['codemembre' => $existingMembre->idmembre, 'idcontrat' => $idcontrat])->first() : null;
                     // dd($existingMembre, $existingCustomer, $existingMembreContrat);
+                    $datenaissanceForVerif = ($existingMembre && $existingMembre->datenaissance) ? Carbon::parse($existingMembre->datenaissance)->format('d/m/Y') : $datenaissance;
 
                     // session(['message' => "La date de naissance saisie ne correspond pas à celle enregistrée dans le contrat."]);
-                    if ($data['details'][0]['DateNaissance'] != $datenaissance) {
+                    if ($data['details'][0]['DateNaissance'] != $datenaissanceForVerif) {
 
                         // Récupérer et mettre à jour le compteur d'erreurs
                         $errorCount = session('error_count', 0);
                         $errorCount++;
                         session(['error_count' => $errorCount]);
-                        // $errorCount = session('error_count', "");
 
                         if ($errorCount >= 3) {
                             session(['error_count' => 0]); // Réinitialiser le compteur après 3 erreurs
                             // session('error_count', 0);
                             return response()->json([
                                 'type' => 'error',
-                                'message' => "La date de naissance saisie ne correspond pas à celle enregistrée dans le contrat. Vous avez atteint le nombre maximum d'essais ($errorCount / 3). Veuillez contacter YAKO AFRICA pour l'ajout de ce contrat.",
+                                'message' => "La date de naissance ne correspond pas à celle enregistrée dans le contrat. Vous avez atteint le nombre maximum d'essais ($errorCount / 3). Veuillez contacter YAKO AFRICA pour l'ajout de ce contrat.",
                                 'code' => 400,
                                 'count_error' => true,
                                 'error_count' => $errorCount,
@@ -113,7 +113,7 @@ class CustomerController extends Controller
                             return response()->json([
                                 'type' => 'error',
                                 // 'urlback' => 'back',
-                                'message' => "La date de naissance saisie ne correspond pas à celle enregistrée dans le contrat.($errorCount / 3)",
+                                'message' => "La date de naissance ne correspond pas à celle enregistrée dans le contrat.($errorCount / 3)",
                                 'code' => 400,
                                 'count_error' => true,
                                 'error_count' => $errorCount,
@@ -124,7 +124,7 @@ class CustomerController extends Controller
                             return response()->json([
                                 'type' => 'error',
                                 'urlback' => '',
-                                'message' => 'Ce contrat est arreté ou en veille.',
+                                'message' => 'Ce contrat est arreté, vous ne pouvez pas l\'ajouter à votre compte.',
                                 'code' => 400,
                             ]);
                         } else {
