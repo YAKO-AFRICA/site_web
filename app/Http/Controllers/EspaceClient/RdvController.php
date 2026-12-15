@@ -307,6 +307,44 @@ class RdvController extends Controller
                 }
             }
 
+            // 🔥 2bis. Vérifier que la date du RDV est dans l'année en cours et dans la fenêtre autorisée
+            $dateRdv = null;
+            foreach (['Y-m-d', 'd/m/Y', 'd-m-Y', 'Y/m/d'] as $format) {
+                try {
+                    $dateRdv = Carbon::createFromFormat($format, $request->daterdv)->startOfDay();
+                    break;
+                } catch (\Exception $e) {
+                    continue;
+                }
+            }
+
+            if (!$dateRdv) {
+                DB::rollBack();
+                return response()->json([
+                    'type' => 'error',
+                    'urlback' => '',
+                    'message' => 'Format de date de RDV invalide.',
+                    'code' => 500,
+                ]);
+            }
+
+            $aujourdhui = Carbon::today();
+            $dateMaxAutorisee = $aujourdhui->copy()->addDays(31);
+            $finAnnee = Carbon::create($aujourdhui->year, 12, 31)->startOfDay();
+            if ($dateMaxAutorisee->gt($finAnnee)) {
+                $dateMaxAutorisee = $finAnnee;
+            }
+
+            if ($dateRdv->lt($aujourdhui) || $dateRdv->gt($dateMaxAutorisee)) {
+                DB::rollBack();
+                return response()->json([
+                    'type' => 'error',
+                    'urlback' => '',
+                    'message' => 'La date de rendez-vous doit être dans l\'année en cours et au plus tard le ' . $dateMaxAutorisee->format('d/m/Y') . '.',
+                    'code' => 500,
+                ]);
+            }
+
             $maxOrder = Tblrdv::where('idTblBureau', $request->idTblBureau)
             ->where('daterdv', $request->daterdv)
             ->max('orderInsert');
