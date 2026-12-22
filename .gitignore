@@ -10,6 +10,7 @@
 /public/storage
 /storage/*.key
 /vendor
+/e-services
 .env
 .env.backup
 .env.production

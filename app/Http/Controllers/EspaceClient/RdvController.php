@@ -328,6 +328,18 @@ class RdvController extends Controller
                 ]);
             }
 
+            // Dates spécifiquement bloquées
+            $datesBloqueesRdv = ['2026-12-30', '2026-12-31'];
+            if (in_array($dateRdv->format('Y-m-d'), $datesBloqueesRdv)) {
+                DB::rollBack();
+                return response()->json([
+                    'type' => 'error',
+                    'urlback' => '',
+                    'message' => 'Cette date n\'est plus disponible pour la prise de rendez-vous.',
+                    'code' => 500,
+                ]);
+            }
+
             $aujourdhui = Carbon::today();
             $dateMaxAutorisee = $aujourdhui->copy()->addDays(31);
             $finAnnee = Carbon::create($aujourdhui->year, 12, 31)->startOfDay();

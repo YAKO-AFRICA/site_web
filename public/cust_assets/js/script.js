@@ -1641,6 +1641,12 @@ document.addEventListener('DOMContentLoaded', function () {
     let joursFeries = []; // Variable pour stocker les jours fériés
     let availableOptions = []; // Tableau pour stocker les options de RDV disponibles
     let plagesDesactivees = []; // Variable pour stocker les plages désactivées
+    const datesBloqueesRDV = ['2026-12-30', '2026-12-31']; // Dates spécifiquement bloquées
+    
+    // Vérifier si une date est spécifiquement bloquée
+    function estDateBloqueeRDV(dateStr) {
+        return datesBloqueesRDV.includes(dateStr);
+    }
     
     // Récupérer les jours fériés depuis le serveur
     function chargerJoursFeries() {
@@ -1718,7 +1724,12 @@ document.addEventListener('DOMContentLoaded', function () {
         // const maxDate = new Date(today.getDate() + 31);
         maxDate.setDate(today.getDate() + 31);
         const finAnnee = new Date(today.getFullYear(), 11, 31);
-        const dateMax = maxDate > finAnnee ? finAnnee : maxDate;
+        let dateMax = maxDate > finAnnee ? finAnnee : maxDate;
+        
+        // Reculer si la date max tombe sur une date spécifiquement bloquée
+        while (estDateBloqueeRDV(dateMax.toISOString().split('T')[0])) {
+            dateMax.setDate(dateMax.getDate() - 1);
+        }
         
         // Formater les dates pour l'input date (YYYY-MM-DD)
         const todayStr = today.toISOString().split('T')[0];
@@ -1818,6 +1829,18 @@ document.addEventListener('DOMContentLoaded', function () {
         
         if (dateRdvObj < today || dateRdvObj > dateMax) {
             const message = "La date de rendez-vous doit être dans l'année en cours et au plus tard le " + dateMax.toLocaleDateString('fr-FR') + ".";
+            alert(message);
+            inputDateRDV.value = '';
+            $('#msgerror').text(message).show();
+            if (spinnerDaterdv) {
+                spinnerDaterdv.style.display = 'none';
+            }
+            return false;
+        }
+        
+        // Vérification des dates spécifiquement bloquées
+        if (estDateBloqueeRDV(dateStr)) {
+            const message = "Cette date n'est plus disponible pour la prise de rendez-vous.";
             alert(message);
             inputDateRDV.value = '';
             $('#msgerror').text(message).show();
@@ -2116,10 +2139,13 @@ document.addEventListener('DOMContentLoaded', function () {
             const finAnnee = new Date(today.getFullYear(), 11, 31);
             const dateMax = maxDate > finAnnee ? finAnnee : maxDate;
             
-            if (dateRdv < today || dateRdv > dateMax) {
+            const estBloquee = estDateBloqueeRDV(inputDateRDV.value);
+            if (dateRdv < today || dateRdv > dateMax || estBloquee) {
                 e.preventDefault();
                 e.stopPropagation();
-                const message = "La date de rendez-vous doit être dans l'année en cours et au plus tard le " + dateMax.toLocaleDateString('fr-FR') + ".";
+                const message = estBloquee
+                    ? "Cette date n'est plus disponible pour la prise de rendez-vous."
+                    : "La date de rendez-vous doit être dans l'année en cours et au plus tard le " + dateMax.toLocaleDateString('fr-FR') + ".";
                 if (window.Swal) {
                     Swal.fire({
                         icon: 'error',
